@@ -1,13 +1,21 @@
 package com.yourname.turtleeghatcher;
 
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.ChunkSnapshot;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.type.TurtleEgg;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Turtle;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
 
 public class TurtleEggHatcher extends JavaPlugin {
+
+    private static final int MIN_INTERVAL_TICKS = 20;
+    private static final int TICKS_PER_PLAYER = 1000;
 
     private int scanRadius;
     private int scanIntervalTicks;
@@ -18,73 +26,98 @@ public class TurtleEggHatcher extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         loadConfig();
-        startHatchingTask();
-        getLogger().info("TurtleEggHatcher v2 Enabled with radius " + scanRadius + " and interval " + scanIntervalTicks + " ticks.");
+        scheduleNextScan();
+        getLogger().info("Enabled with interval " + scanIntervalTicks + " ticks and "
+                + (scanRadius > 0 ? "radius " + scanRadius + " blocks." : "no radius limit."));
     }
 
     private void loadConfig() {
-        scanRadius = getConfig().getInt("scan-radius", 32);
-        scanIntervalTicks = getConfig().getInt("scan-interval-ticks", 6000);
+        scanRadius = getConfig().getInt("scan-radius", 0);
+        scanIntervalTicks = Math.max(MIN_INTERVAL_TICKS, getConfig().getInt("scan-interval-ticks", 6000));
         dynamicScanInterval = getConfig().getBoolean("dynamic-scan-interval", true);
         useChunkSnapshots = getConfig().getBoolean("use-chunk-snapshots", true);
     }
 
-    private void startHatchingTask() {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                if (Bukkit.getOnlinePlayers().isEmpty()) return;
-
-                long start = System.nanoTime();
-
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    World world = player.getWorld();
-                    if (world.getEnvironment() != World.Environment.NORMAL) continue;
-
-                    int centerX = player.getLocation().getBlockX();
-                    int centerY = player.getLocation().getBlockY();
-                    int centerZ = player.getLocation().getBlockZ();
-
-                    for (Chunk chunk : world.getLoadedChunks()) {
-                        if (useChunkSnapshots) {
-                            var snapshot = chunk.getChunkSnapshot(true, true, false);
-                            Bukkit.getScheduler().runTaskAsynchronously(TurtleEggHatcher.this, () -> {
-                                scanChunkSnapshot(snapshot, chunk, world);
-                            });
-                        } else {
-                            scanChunkDirectly(chunk, world);
-                        }
-                    }
-                }
-
-                long elapsed = System.nanoTime() - start;
-                getLogger().info("Hatch scan took " + (elapsed / 1_000_000) + " ms");
+    /** Schedules one scan at a time, so the delay follows the current player count. */
+    private void scheduleNextScan() {
+        long delay = scanIntervalTicks;
+        if (dynamicScanInterval) {
+            delay = Math.max(delay, (long) TICKS_PER_PLAYER * Bukkit.getOnlinePlayers().size());
+        }
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            try {
+                scanAllWorlds();
+            } finally {
+                scheduleNextScan();
             }
-        }.runTaskTimer(this, 0L, dynamicScanInterval ? Math.max(scanIntervalTicks, 1000 * Bukkit.getOnlinePlayers().size()) : scanIntervalTicks);
+        }, delay);
     }
 
-    private void scanChunkSnapshot(ChunkSnapshot snapshot, Chunk chunk, World world) {
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                for (int y = 0; y < world.getMaxHeight(); y++) {
-                    if (snapshot.getBlockType(x, y, z) == Material.TURTLE_EGG) {
-                        int finalX = chunk.getX() * 16 + x;
-                        int finalY = y;
-                        int finalZ = chunk.getZ() * 16 + z;
-                        Bukkit.getScheduler().runTask(this, () -> hatchEgg(world, finalX, finalY, finalZ));
-                    }
+    private void scanAllWorlds() {
+        for (World world : Bukkit.getWorlds()) {
+            if (world.getEnvironment() != World.Environment.NORMAL) continue;
+
+            // Each chunk is visited once, however many players are nearby.
+            for (Chunk chunk : world.getLoadedChunks()) {
+                if (!isInRange(chunk)) continue;
+
+                if (useChunkSnapshots) {
+                    ChunkSnapshot snapshot = chunk.getChunkSnapshot(false, false, false);
+                    int minY = world.getMinHeight();
+                    int maxY = world.getMaxHeight();
+                    Bukkit.getScheduler().runTaskAsynchronously(this, () -> scanSnapshot(snapshot, world, minY, maxY));
+                } else {
+                    scanChunk(chunk);
                 }
             }
         }
     }
 
-    private void scanChunkDirectly(Chunk chunk, World world) {
+    /** A radius of 0 or less means every loaded chunk is in range. */
+    private boolean isInRange(Chunk chunk) {
+        if (scanRadius <= 0) return true;
+
+        int minX = chunk.getX() << 4;
+        int minZ = chunk.getZ() << 4;
+        for (Player player : chunk.getWorld().getPlayers()) {
+            Location loc = player.getLocation();
+            int dx = distanceToRange(loc.getBlockX(), minX, minX + 15);
+            int dz = distanceToRange(loc.getBlockZ(), minZ, minZ + 15);
+            if (dx <= scanRadius && dz <= scanRadius) return true;
+        }
+        return false;
+    }
+
+    private static int distanceToRange(int value, int min, int max) {
+        return Math.max(0, Math.max(min - value, value - max));
+    }
+
+    private void scanSnapshot(ChunkSnapshot snapshot, World world, int minY, int maxY) {
+        int baseX = snapshot.getX() << 4;
+        int baseZ = snapshot.getZ() << 4;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = minY; y < maxY; y++) {
+                    if (snapshot.getBlockType(x, y, z) != Material.TURTLE_EGG) continue;
+                    if (!isEnabled()) return;
+
+                    int blockX = baseX + x;
+                    int blockY = y;
+                    int blockZ = baseZ + z;
+                    Bukkit.getScheduler().runTask(this, () -> hatchEgg(world, blockX, blockY, blockZ));
+                }
+            }
+        }
+    }
+
+    private void scanChunk(Chunk chunk) {
+        World world = chunk.getWorld();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 for (int y = world.getMinHeight(); y < world.getMaxHeight(); y++) {
                     Block block = chunk.getBlock(x, y, z);
                     if (block.getType() == Material.TURTLE_EGG) {
-                        Bukkit.getScheduler().runTask(this, () -> hatchEgg(world, block.getX(), block.getY(), block.getZ()));
+                        hatchEgg(world, block.getX(), block.getY(), block.getZ());
                     }
                 }
             }
@@ -92,15 +125,16 @@ public class TurtleEggHatcher extends JavaPlugin {
     }
 
     private void hatchEgg(World world, int x, int y, int z) {
+        // The chunk may have unloaded, or the egg may be gone, since the snapshot was taken.
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
         Block block = world.getBlockAt(x, y, z);
-        block.setType(Material.AIR);
-        world.spawn(block.getLocation().add(0.5, 1, 0.5), Turtle.class, turtle -> {
-            turtle.setBaby();
-        });
-    }
+        if (!(block.getBlockData() instanceof TurtleEgg eggData)) return;
 
-    @Override
-    public void onDisable() {
-        getLogger().info("TurtleEggHatcher v2 Disabled.");
+        int eggs = eggData.getEggs();
+        block.setType(Material.AIR);
+        for (int i = 0; i < eggs; i++) {
+            Location spot = block.getLocation().add(0.3 + i * 0.13, 0, 0.5);
+            world.spawn(spot, Turtle.class, Turtle::setBaby);
+        }
     }
 }

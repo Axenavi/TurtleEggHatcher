@@ -1,4 +1,11 @@
-scan-radius: 32
+# Time between scans, in ticks. 20 ticks is one second, so 6000 is 5 minutes.
 scan-interval-ticks: 6000
+
+# Wait longer between scans when many players are online (at least 1000 ticks per player).
 dynamic-scan-interval: true
+
+# Only scan chunks within this many blocks of a player. 0 scans every loaded chunk.
+scan-radius: 0
+
+# Scan chunks in the background to reduce lag.
 use-chunk-snapshots: true
