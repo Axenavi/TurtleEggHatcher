@@ -1,17 +1,34 @@
-# 🐢 TurtleEggHatcher Plugin (v2.0)
+# TurtleEggHatcher
 
-## ✅ Overview
-**TurtleEggHatcher** is a lightweight, performance-friendly Paper plugin for **Minecraft 1.21.4** that automatically progresses the hatching of **Turtle Eggs** without requiring players to be nearby.
+A Paper plugin for Minecraft 1.21.4 that hatches turtle eggs automatically, without waiting for the normal random growth.
 
-It’s ideal for survival servers or automated worlds where you want turtle eggs to hatch consistently without manual effort.
+## How it works
 
----
+On a timer, the plugin scans loaded Overworld chunks for turtle eggs and replaces each egg block with a baby turtle. It only scans while at least one player is online.
 
-## 🔥 Features
-- ✅ **Automatic Turtle Egg Hatching** (always progresses, even with no players nearby)
-- ✅ **Overworld-Only Scanning** (only scans in the Overworld, not Nether/End)
-- ✅ **Configurable Scan Radius** (choose how far around each chunk it searches)
-- ✅ **Configurable Scan Interval** (control how often scanning happens in seconds)
-- ✅ **Performance Optimized** (scans only loaded chunks for minimal lag)
+## Install
 
----
+1. Build the plugin with `mvn package`.
+2. Copy the jar from `target` into your server's `plugins` folder.
+3. Restart the server.
+
+## Configuration
+
+Edit `plugins/TurtleEggHatcher/config.yml`:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `scan-interval-ticks` | `6000` | Time between scans. 20 ticks is one second, so the default is 5 minutes. |
+| `dynamic-scan-interval` | `true` | Uses a longer interval if many players are online when the plugin starts. |
+| `use-chunk-snapshots` | `true` | Scans chunks in the background to reduce lag. |
+
+## Known issues
+
+- `scan-radius` is in the config file but has no effect yet.
+- With `use-chunk-snapshots` on, eggs below Y=0 are not found.
+- With several players in the Overworld, one egg block can hatch more than one turtle.
+- A block holding several eggs is treated as a single egg.
+
+## License
+
+[MIT](LICENSE)
