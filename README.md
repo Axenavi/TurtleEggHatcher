@@ -8,9 +8,11 @@ On a timer, the plugin scans loaded Overworld chunks for turtle eggs and replace
 
 ## Install
 
-1. Build the plugin with `mvn package`.
-2. Copy `target/TurtleEggHatcher-2.1.jar` into your server's `plugins` folder.
+1. Download `TurtleEggHatcher-2.1.jar` from the [latest release](https://github.com/Axenavi/TurtleEggHatcher/releases/latest).
+2. Copy it into your server's `plugins` folder.
 3. Restart the server.
+
+To build it yourself, run `mvn package`. The jar is created in `target`.
 
 ## Configuration
 
