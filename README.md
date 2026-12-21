@@ -1,10 +1,15 @@
 # TurtleEggHatcher
 
-A Paper plugin for Minecraft 1.21.4 that hatches turtle eggs automatically, without waiting for the normal random growth.
+A Paper plugin that hatches turtle eggs automatically, without waiting for the normal random growth.
 
 ## How it works
 
 On a timer, the plugin scans loaded Overworld chunks for turtle eggs and replaces them with baby turtles, one for each egg in the block. Players do not need to be nearby, but the chunk must be loaded.
+
+## Requirements
+
+- Paper 1.21.4 or newer (tested on 1.21.4, 26.3 and 26.4.1)
+- Java 21 for Paper 1.21, or Java 25 for Paper 26
 
 ## Install
 
