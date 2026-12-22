@@ -25,6 +25,11 @@ public class TurtleEggHatcher extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        if (getConfig().getBoolean("check-for-updates", true)) {
+            UpdateCheck updates = new UpdateCheck(this, "Axenavi/TurtleEggHatcher", "turtleegghatcher.update");
+            Bukkit.getPluginManager().registerEvents(updates, this);
+            updates.start();
+        }
         loadConfig();
         scheduleNextScan();
         getLogger().info("Enabled with interval " + scanIntervalTicks + " ticks and "

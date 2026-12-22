@@ -1,4 +1,8 @@
 name: TurtleEggHatcher
-version: 2.1
+version: '${project.version}'
 main: com.yourname.turtleeghatcher.TurtleEggHatcher
 api-version: 1.20
+permissions:
+  turtleegghatcher.update:
+    description: Be told about new versions
+    default: op

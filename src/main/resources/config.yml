@@ -9,3 +9,6 @@ scan-radius: 0
 
 # Scan chunks in the background to reduce lag.
 use-chunk-snapshots: true
+
+# Look for a newer version when the server starts, and tell admins about it.
+check-for-updates: true
