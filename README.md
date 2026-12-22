@@ -1,4 +1,8 @@
+<img src="assets/icon.png" width="128" alt="">
+
 # TurtleEggHatcher
+
+[![Build](https://github.com/Axenavi/TurtleEggHatcher/actions/workflows/build.yml/badge.svg)](https://github.com/Axenavi/TurtleEggHatcher/actions/workflows/build.yml)
 
 A Paper plugin that hatches turtle eggs automatically, without waiting for the normal random growth.
 
@@ -13,11 +17,11 @@ On a timer, the plugin scans loaded Overworld chunks for turtle eggs and replace
 
 ## Install
 
-1. Download `TurtleEggHatcher-2.1.jar` from the [latest release](https://github.com/Axenavi/TurtleEggHatcher/releases/latest).
+1. Download the `TurtleEggHatcher` jar from the [latest release](https://github.com/Axenavi/TurtleEggHatcher/releases/latest).
 2. Copy it into your server's `plugins` folder.
 3. Restart the server.
 
-To build it yourself, run `mvn package`. The jar is created in `target`.
+To build and test it yourself, run `mvn package`. The jar is created in `target`.
 
 ## Configuration
 
@@ -29,10 +33,15 @@ Edit `plugins/TurtleEggHatcher/config.yml`:
 | `dynamic-scan-interval` | `true` | Waits longer between scans when many players are online: at least 1000 ticks per player. |
 | `scan-radius` | `0` | Only scans chunks within this many blocks of a player. `0` scans every loaded chunk. |
 | `use-chunk-snapshots` | `true` | Scans chunks in the background to reduce lag. |
+| `check-for-updates` | `true` | Looks for a newer version when the server starts. |
 
 ## Upgrading from 2.0
 
 `scan-radius` had no effect in 2.0, and now it does. If your existing config says `32`, change it to `0` to keep scanning every loaded chunk.
+
+## Update notices
+
+On startup, the plugin looks at this repository's latest release page. If there is a newer version, it says so in the console and to players with `turtleegghatcher.update` (operators by default). It never downloads anything.
 
 ## License
 
