@@ -12,7 +12,9 @@ import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Collection;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -94,5 +96,23 @@ class TurtleEggHatcherTest {
 
         assertEquals(Material.AIR, world.getBlockAt(5, 70, 5).getType());
         assertFalse(world.getBlockAt(500, 70, 500).getType().isAir());
+    }
+
+    private void reload(String config) throws IOException {
+        var folder = server.getPluginManager().getPlugin("TurtleEggHatcher").getDataFolder().toPath();
+        Files.createDirectories(folder);
+        Files.writeString(folder.resolve("config.yml"), "check-for-updates: false\n" + config);
+        server.dispatchCommand(server.getConsoleSender(), "turtleegghatcher reload");
+    }
+
+    @Test
+    void reloadReplacesTheWaitingScan() throws IOException {
+        enable("");
+        reload("use-chunk-snapshots: false\ndynamic-scan-interval: false\nscan-interval-ticks: 300");
+        placeEggs(5, 5, 1);
+        server.getScheduler().performTicks(299);
+        assertEquals(Material.TURTLE_EGG, world.getBlockAt(5, 70, 5).getType());
+        server.getScheduler().performTicks(1);
+        assertEquals(Material.AIR, world.getBlockAt(5, 70, 5).getType());
     }
 }

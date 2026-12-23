@@ -12,6 +12,7 @@ import org.bukkit.block.data.type.TurtleEgg;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Turtle;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 
 public class TurtleEggHatcher extends JavaPlugin {
 
@@ -20,6 +21,8 @@ public class TurtleEggHatcher extends JavaPlugin {
     private static final int MIN_INTERVAL_TICKS = 20;
     private static final int TICKS_PER_PLAYER = 1000;
 
+    private UpdateCheck updates;
+    private BukkitTask nextScan;
     private int scanRadius;
     private int scanIntervalTicks;
     private boolean dynamicScanInterval;
@@ -29,22 +32,28 @@ public class TurtleEggHatcher extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         new Metrics(this, BSTATS_ID);
-        if (getConfig().getBoolean("check-for-updates", true)) {
-            UpdateCheck updates = new UpdateCheck(this, "Axenavi/TurtleEggHatcher", "turtleegghatcher.update");
-            Bukkit.getPluginManager().registerEvents(updates, this);
-            updates.start();
-        }
-        loadConfig();
+        updates = new UpdateCheck(this, "Axenavi/TurtleEggHatcher", "turtleegghatcher.update");
+        Bukkit.getPluginManager().registerEvents(updates, this);
+        loadSettings();
+        getCommand("turtleegghatcher").setExecutor(new ReloadCommand(this, this::reloadSettings));
         scheduleNextScan();
         getLogger().info("Enabled with interval " + scanIntervalTicks + " ticks and "
                 + (scanRadius > 0 ? "radius " + scanRadius + " blocks." : "no radius limit."));
     }
 
-    private void loadConfig() {
+    private void loadSettings() {
         scanRadius = getConfig().getInt("scan-radius", 0);
         scanIntervalTicks = Math.max(MIN_INTERVAL_TICKS, getConfig().getInt("scan-interval-ticks", 6000));
         dynamicScanInterval = getConfig().getBoolean("dynamic-scan-interval", true);
         useChunkSnapshots = getConfig().getBoolean("use-chunk-snapshots", true);
+        updates.setEnabled(getConfig().getBoolean("check-for-updates", true));
+    }
+
+    /** The scan that is already waiting still has the old delay, so it is replaced. */
+    private void reloadSettings() {
+        nextScan.cancel();
+        loadSettings();
+        scheduleNextScan();
     }
 
     /** Schedules one scan at a time, so the delay follows the current player count. */
@@ -53,7 +62,7 @@ public class TurtleEggHatcher extends JavaPlugin {
         if (dynamicScanInterval) {
             delay = Math.max(delay, (long) TICKS_PER_PLAYER * Bukkit.getOnlinePlayers().size());
         }
-        Bukkit.getScheduler().runTaskLater(this, () -> {
+        nextScan = Bukkit.getScheduler().runTaskLater(this, () -> {
             try {
                 scanAllWorlds();
             } finally {

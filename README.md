@@ -25,7 +25,7 @@ To build and test it yourself, run `mvn package`. The jar is created in `target`
 
 ## Configuration
 
-Edit `plugins/TurtleEggHatcher/config.yml`:
+Edit `plugins/TurtleEggHatcher/config.yml`, then run `/turtleegghatcher reload`:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -38,6 +38,12 @@ Edit `plugins/TurtleEggHatcher/config.yml`:
 ## Upgrading from 2.0
 
 `scan-radius` had no effect in 2.0, and now it does. If your existing config says `32`, change it to `0` to keep scanning every loaded chunk.
+
+## Command
+
+| Command | Permission | Default | What it does |
+| --- | --- | --- | --- |
+| `/turtleegghatcher reload` | `turtleegghatcher.reload` | Operators | Applies changes to `config.yml` without a restart. If the file has a mistake, the old settings stay. |
 
 ## Update notices
 

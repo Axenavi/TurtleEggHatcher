@@ -2,7 +2,15 @@ name: TurtleEggHatcher
 version: '${project.version}'
 main: com.yourname.turtleeghatcher.TurtleEggHatcher
 api-version: 1.20
+commands:
+  turtleegghatcher:
+    description: Reload the config
+    usage: /turtleegghatcher reload
+    permission: turtleegghatcher.reload
 permissions:
+  turtleegghatcher.reload:
+    description: Reload the config
+    default: op
   turtleegghatcher.update:
     description: Be told about new versions
     default: op
