@@ -1,5 +1,6 @@
 package com.yourname.turtleeghatcher;
 
+import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
@@ -14,6 +15,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public class TurtleEggHatcher extends JavaPlugin {
 
+    private static final int BSTATS_ID = 36213;
+
     private static final int MIN_INTERVAL_TICKS = 20;
     private static final int TICKS_PER_PLAYER = 1000;
 
@@ -25,6 +28,7 @@ public class TurtleEggHatcher extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        new Metrics(this, BSTATS_ID);
         if (getConfig().getBoolean("check-for-updates", true)) {
             UpdateCheck updates = new UpdateCheck(this, "Axenavi/TurtleEggHatcher", "turtleegghatcher.update");
             Bukkit.getPluginManager().registerEvents(updates, this);
